@@ -1,0 +1,29 @@
+# Build and compilation
+bin/
+obj/
+.vs/
+.vscode/
+*.user
+*.suo
+
+# Dependencies
+node_modules/
+packages/
+
+# Logs
+*.log
+/tmp/
+
+# IDE
+.idea/
+*.swp
+*.swo
+
+# Environment
+.env
+.env.local
+nohup.out
+
+# OS
+.DS_Store
+Thumbs.db

@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Demo Items API</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            max-width: 600px;
+            width: 100%;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+            display: flex;
+            gap: 10px;
+        }
+
+        input[type="text"] {
+            flex: 1;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            padding: 12px 24px;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: background 0.3s;
+            font-size: 14px;
+        }
+
+        button:hover {
+            background: #5568d3;
+        }
+
+        button.delete {
+            background: #ef5350;
+            padding: 8px 16px;
+            font-size: 12px;
+        }
+
+        button.delete:hover {
+            background: #e53935;
+        }
+
+        button.edit {
+            background: #ab47bc;
+            padding: 8px 16px;
+            font-size: 12px;
+            margin-right: 8px;
+        }
+
+        button.edit:hover {
+            background: #8e24aa;
+        }
+
+        .items-list {
+            margin-top: 30px;
+        }
+
+        .items-list h2 {
+            color: #333;
+            font-size: 18px;
+            margin-bottom: 15px;
+            border-bottom: 2px solid #667eea;
+            padding-bottom: 10px;
+        }
+
+        .item {
+            background: #f5f5f5;
+            padding: 15px;
+            margin-bottom: 12px;
+            border-radius: 6px;
+            border-left: 4px solid #667eea;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .item-info {
+            flex: 1;
+        }
+
+        .item-name {
+            font-weight: 600;
+            color: #333;
+            font-size: 16px;
+            margin-bottom: 5px;
+        }
+
+        .item-date {
+            font-size: 12px;
+            color: #999;
+        }
+
+        .item-id {
+            font-size: 12px;
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .item-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            background: #f9f9f9;
+            border-radius: 6px;
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c62828;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .success {
+            background: #e8f5e9;
+            color: #2e7d32;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .loading {
+            text-align: center;
+            color: #667eea;
+            padding: 20px;
+        }
+
+        .edit-form {
+            background: #f9f9f9;
+            padding: 15px;
+            border-radius: 6px;
+            margin-bottom: 12px;
+            border: 2px solid #667eea;
+            width: 100%;
+        }
+
+        .edit-form input {
+            width: 100%;
+            margin-bottom: 10px;
+        }
+
+        .edit-form-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .edit-form-buttons button {
+            flex: 1;
+        }
+
+        .edit-form-buttons button.cancel {
+            background: #999;
+        }
+
+        .edit-form-buttons button.cancel:hover {
+            background: #777;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📋 Demo Items</h1>
+        <p class="subtitle">Gestiona tus items con el API REST</p>
+
+        <div class="error" id="error-message"></div>
+        <div class="success" id="success-message"></div>
+
+        <div class="form-group">
+            <input 
+                type="text" 
+                id="item-input" 
+                placeholder="Escribe el nombre del item..."
+            >
+            <button onclick="createItem()">Crear Item</button>
+        </div>
+
+        <div class="items-list">
+            <h2>Items</h2>
+            <div id="items-container" class="loading">Cargando items...</div>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = '/api/items';
+        let editingId = null;
+
+        // Funciones de utilidad
+        function showError(message) {
+            const errorEl = document.getElementById('error-message');
+            errorEl.textContent = message;
+            errorEl.style.display = 'block';
+            setTimeout(() => errorEl.style.display = 'none', 5000);
+        }
+
+        function showSuccess(message) {
+            const successEl = document.getElementById('success-message');
+            successEl.textContent = message;
+            successEl.style.display = 'block';
+            setTimeout(() => successEl.style.display = 'none', 3000);
+        }
+
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            return date.toLocaleDateString('es-ES') + ' ' + date.toLocaleTimeString('es-ES', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        }
+
+        // Cargar items
+        async function loadItems() {
+            try {
+                const response = await fetch(API_URL);
+                if (!response.ok) throw new Error('Error al cargar items');
+                
+                const items = await response.json();
+                renderItems(items);
+            } catch (error) {
+                showError('Error al cargar items: ' + error.message);
+                document.getElementById('items-container').innerHTML = 
+                    '<div class="empty-state">Error al cargar los items</div>';
+            }
+        }
+
+        // Renderizar items
+        function renderItems(items) {
+            const container = document.getElementById('items-container');
+            
+            if (items.length === 0) {
+                container.innerHTML = '<div class="empty-state">No hay items aún. ¡Crea uno!</div>';
+                return;
+            }
+
+            container.innerHTML = items.map(item => `
+                <div class="item">
+                    ${editingId === item.id ? `
+                        <div class="edit-form">
+                            <input 
+                                type="text" 
+                                id="edit-input-${item.id}" 
+                                value="${item.name}"
+                                placeholder="Nuevo nombre"
+                            >
+                            <div class="edit-form-buttons">
+                                <button onclick="saveEdit(${item.id})">Guardar</button>
+                                <button class="cancel" onclick="cancelEdit()">Cancelar</button>
+                            </div>
+                        </div>
+                    ` : `
+                        <div class="item-info">
+                            <div class="item-id">ID: ${item.id}</div>
+                            <div class="item-name">${item.name}</div>
+                            <div class="item-date">Creado: ${formatDate(item.createdAt)}</div>
+                        </div>
+                        <div class="item-actions">
+                            <button class="edit" onclick="startEdit(${item.id}, '${item.name}')">Editar</button>
+                            <button class="delete" onclick="deleteItem(${item.id})">Eliminar</button>
+                        </div>
+                    `}
+                </div>
+            `).join('');
+
+            if (editingId) {
+                document.getElementById(`edit-input-${editingId}`).focus();
+            }
+        }
+
+        // Crear item
+        async function createItem() {
+            const input = document.getElementById('item-input');
+            const name = input.value.trim();
+
+            if (!name) {
+                showError('Por favor escribe un nombre para el item');
+                return;
+            }
+
+            try {
+                const response = await fetch(API_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name })
+                });
+
+                if (!response.ok) throw new Error('Error al crear item');
+
+                const item = await response.json();
+                input.value = '';
+                showSuccess(`Item "${item.name}" creado con ID ${item.id}`);
+                loadItems();
+            } catch (error) {
+                showError('Error al crear item: ' + error.message);
+            }
+        }
+
+        // Editar item
+        function startEdit(id, currentName) {
+            editingId = id;
+            loadItems();
+        }
+
+        function cancelEdit() {
+            editingId = null;
+            loadItems();
+        }
+
+        async function saveEdit(id) {
+            const input = document.getElementById(`edit-input-${id}`);
+            const newName = input.value.trim();
+
+            if (!newName) {
+                showError('El nombre no puede estar vacío');
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name: newName })
+                });
+
+                if (!response.ok) throw new Error('Error al actualizar item');
+
+                editingId = null;
+                showSuccess('Item actualizado correctamente');
+                loadItems();
+            } catch (error) {
+                showError('Error al actualizar item: ' + error.message);
+            }
+        }
+
+        // Eliminar item
+        async function deleteItem(id) {
+            if (!confirm('¿Estás seguro de que deseas eliminar este item?')) return;
+
+            try {
+                const response = await fetch(`${API_URL}/${id}`, {
+                    method: 'DELETE'
+                });
+
+                if (!response.ok) throw new Error('Error al eliminar item');
+
+                showSuccess('Item eliminado correctamente');
+                loadItems();
+            } catch (error) {
+                showError('Error al eliminar item: ' + error.message);
+            }
+        }
+
+        // Cargar items al iniciar
+        loadItems();
+
+        // Enter para crear item
+        document.getElementById('item-input').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') createItem();
+        });
+    </script>
+</body>
+</html>
